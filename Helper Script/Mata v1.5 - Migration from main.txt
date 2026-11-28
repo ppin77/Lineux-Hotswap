@@ -1,6 +1,8 @@
 Mata v1.5 - switching from the main BTC config to Mata + Z pin
 ==============================================================
 
+Mata was originally made by Yiouko (up to v1.4); v1.5 builds on it.
+
 This guide is for printers that run the BTC Klipper config from the main
 tree (Klipper/btc_*.cfg, tool_N.cfg) and calibrate with Tubby /
 btc_tubby_z.cfg. After the switch:

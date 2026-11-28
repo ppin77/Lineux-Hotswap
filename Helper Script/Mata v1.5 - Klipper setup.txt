@@ -1,6 +1,10 @@
 Mata v1.5 - required Klipper / Moonraker changes
 ========================================================
 
+Mata was originally made by Yiouko (up to v1.4). v1.5 is based on
+Mata v1.4 and adds the WebRTC camera, the printer control and the Z pin
+calibration.
+
 Coming from the main BTC config: see "Mata v1.5 - Migration from main.txt"
 and the setup script mata_z_setup.sh (does steps 1-4 automatically).
 
