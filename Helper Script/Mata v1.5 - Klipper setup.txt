@@ -1,6 +1,9 @@
 Mata v1.5 - required Klipper / Moonraker changes
 ========================================================
 
+Coming from the main BTC config: see "Mata v1.5 - Migration from main.txt"
+and the setup script mata_z_setup.sh (does steps 1-4 automatically).
+
 Mata v1.5.html can be opened directly from disk (double click).
 The camera stream works without any printer changes. The printer
 functions (Printer IP, Printer Control, T / Pos / Z buttons, Check pin,
