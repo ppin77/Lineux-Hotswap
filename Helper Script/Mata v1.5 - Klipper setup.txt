@@ -6,7 +6,7 @@ Mata v1.4 and adds the WebRTC camera, the printer control and the Z pin
 calibration.
 
 Coming from the main BTC config: see "Mata v1.5 - Migration from main.txt"
-and the setup script mata_z_setup.sh (does steps 1-4 automatically).
+and the setup script mata_printer_setup.sh (does steps 1-4 automatically).
 
 Mata v1.5.html can be opened directly from disk (double click).
 The camera stream works without any printer changes. The printer

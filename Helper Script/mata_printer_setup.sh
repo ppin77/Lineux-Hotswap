@@ -11,14 +11,15 @@
 #
 # Run it ON THE PRINTER from a clone of this repository:
 #   git clone -b voron-cnc-carriage https://github.com/ppin77/Lineux-Hotswap.git
-#   bash "Lineux-Hotswap/Helper Script/mata_z_setup.sh" --dry-run
-#   bash "Lineux-Hotswap/Helper Script/mata_z_setup.sh"
+#   bash "Lineux-Hotswap/Helper Script/mata_printer_setup.sh" --dry-run
+#   bash "Lineux-Hotswap/Helper Script/mata_printer_setup.sh"
 #
 # Options:
 #   --config-dir DIR   folder with btc_variables.cfg (default: searched
 #                      under ~/printer_data/config)
-#   --pin PIN          sensor pin for [tools_calibrate] (default: pin of
-#                      the existing btc_tubby_z.cfg / btc_tubby.cfg)
+#   --pin PIN          sensor pin for [tools_calibrate] (default: pin of an
+#                      existing tools_calibrate.cfg, else of the
+#                      btc_tubby_z.cfg / btc_tubby.cfg of the main tree)
 #   --no-cors          do not change moonraker.conf
 #   --no-restart       do not restart Klipper / Moonraker
 #   --dry-run          only show what would be done
@@ -101,7 +102,13 @@ $other_sv
 tool_offsets.cfg needs its own [save_variables] (Klipper allows only one). Remove the other one or set up tool_offsets.cfg by hand."
 fi
 
-# Sensor pin: from the existing Tubby config if not given
+# Sensor pin, if not given with --pin:
+#   1. an existing tools_calibrate.cfg (already set up / updating)
+#   2. the Tubby config (btc_tubby_z.cfg / btc_tubby.cfg of the main tree)
+if [ -z "$PIN" ] && [ -f "$CONFIG_DIR/tools_calibrate.cfg" ]; then
+  PIN=$(awk '/^\[tools_calibrate\]/{s=1;next} /^\[/{s=0} s && /^pin:/{print $2; exit}' "$CONFIG_DIR/tools_calibrate.cfg")
+  [ -n "$PIN" ] && info "sensor pin from the existing tools_calibrate.cfg: $PIN"
+fi
 if [ -z "$PIN" ]; then
   for f in "$CONFIG_DIR/btc_tubby_z.cfg" "$CONFIG_DIR/btc_tubby.cfg"; do
     if [ -f "$f" ]; then
@@ -152,8 +159,11 @@ install_cfg() {   # $1 = file name
       # sensor pin
       sed -i "/^\[tools_calibrate\]/,/^\[/ s|^pin: .*|pin: $PIN|" "$tmp" ;;
     tool_offsets.cfg)
-      # saved offsets next to the config
-      sed -i "s|^filename: .*|filename: $CONFIG_DIR/tool_offsets_saved.cfg|" "$tmp" ;;
+      # saved offsets: keep the file of an existing setup, else next to the config
+      local fn=""
+      [ -f "$dst" ] && fn=$(awk '/^\[save_variables\]/{s=1;next} /^\[/{s=0} s && /^filename:/{print $2; exit}' "$dst")
+      [ -n "$fn" ] || fn="$CONFIG_DIR/tool_offsets_saved.cfg"
+      sed -i "s|^filename: .*|filename: $fn|" "$tmp" ;;
   esac
   if [ -f "$dst" ] && cmp -s "$tmp" "$dst"; then
     info "$1 already up to date"
@@ -180,7 +190,7 @@ for inc in tools_calibrate.cfg tool_offsets.cfg; do
     info "[include ./$inc] already active"
   else
     # insert after the last include line (top of the file), else at the top
-    awk -v line="[include ./$inc]                # added by mata_z_setup.sh" '
+    awk -v line="[include ./$inc]                # added by mata_printer_setup.sh" '
       { lines[NR] = $0; if ($0 ~ /^#? *\[include /) last = NR }
       END { if (!last) print line
             for (i = 1; i <= NR; i++) { print lines[i]; if (i == last) print line } }' "$tmp" > "$tmp.new"
@@ -191,7 +201,7 @@ done
 # tools_calibrate uses the same sensor pin as the Tubby macros
 for inc in btc_tubby.cfg btc_tubby_z.cfg; do
   if grep -Eq "^\[include \./$inc\]" "$tmp"; then
-    sed -i "s|^\[include \./$inc\].*|# [include ./$inc]   # disabled by mata_z_setup.sh (same pin as tools_calibrate)|" "$tmp"; changed=1
+    sed -i "s|^\[include \./$inc\].*|# [include ./$inc]   # disabled by mata_printer_setup.sh (same pin as tools_calibrate)|" "$tmp"; changed=1
     info "disabling [include ./$inc]"
   fi
 done

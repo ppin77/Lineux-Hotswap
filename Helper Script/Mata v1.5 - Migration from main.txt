@@ -49,8 +49,8 @@ On the printer (SSH):
 
     cd ~
     git clone -b voron-cnc-carriage https://github.com/ppin77/Lineux-Hotswap.git
-    bash "Lineux-Hotswap/Helper Script/mata_z_setup.sh" --dry-run
-    bash "Lineux-Hotswap/Helper Script/mata_z_setup.sh"
+    bash "Lineux-Hotswap/Helper Script/mata_printer_setup.sh" --dry-run
+    bash "Lineux-Hotswap/Helper Script/mata_printer_setup.sh"
 
 --dry-run only shows what would happen. The script:
   - finds the folder with btc_variables.cfg (or use --config-dir DIR)
