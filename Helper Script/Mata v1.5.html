@@ -309,6 +309,13 @@
             <div class="jog-col">
                 <button class="btn-secondary printer-btn" onClick="homeAll()" disabled>Home All (G28)</button>
                 <button class="btn-secondary printer-btn" onClick="runQgl()" disabled>QGL + Home Z</button>
+                <div style="display: flex; align-items: center; gap: 2px; flex-wrap: wrap;">
+                    <span style="color:#94a3b8; font-size:12px;">X</span><input type="number" id="gotoX" step="0.01" style="width: 70px;">
+                    <span style="color:#94a3b8; font-size:12px;">Y</span><input type="number" id="gotoY" step="0.01" style="width: 70px;">
+                    <span style="color:#94a3b8; font-size:12px;">Z</span><input type="number" id="gotoZ" step="0.01" style="width: 70px;">
+                </div>
+                <button class="btn-primary printer-btn" onClick="gotoPosition()" disabled title="Moves to the entered toolhead position (empty field = axis stays). Same coordinates as the position display.">Go to X / Y / Z</button>
+                <button class="btn-secondary printer-btn" onClick="gotoCamera()" disabled title="Moves to the camera position saved with 'Pos' in the T0 row">Go to camera (T0 Pos)</button>
                 <label style="font-size: 12px; color: #64748b; font-weight: 600;"><input type="checkbox" id="jogKeys" checked onchange="localStorage.setItem('mataJogKeys', this.checked ? '1' : '0')"> Arrow keys / Page Up/Down</label>
             </div>
         </div>
@@ -823,7 +830,7 @@
 
         // --- Printer control: jog, home, QGL, live position ---
         // XY move in microsteps of ~0.003 mm (40 mm / 200 / 64), so 0.01 mm is the finest useful step
-        const JOG_STEPS = [0.01, 0.05, 0.1, 0.5, 1, 5, 10];
+        const JOG_STEPS = [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 25, 50];
         let jogStep = 0.1;
         let jogChain = Promise.resolve();
         let lastHomed = "";
@@ -857,6 +864,45 @@
                     setPrinterStatus("<span style='color:#ef4444'>Move " + axis + dist + ": " + e.message + "</span>");
                 });
             });
+        }
+
+        // Move to an absolute toolhead position. Done as a relative move from the current
+        // toolhead position, so it matches the position display and 'Pos' regardless of
+        // the active tool's offset. Going up: Z first, going down: X/Y first.
+        function moveTo(target, label) {
+            printerAction(label, async function() {
+                if (lastHomed !== "xyz") throw new Error("Home all axes first");
+                var st = await printerQuery("toolhead=position");
+                var p = st.toolhead.position;
+                var d = [0, 1, 2].map(function(a) { return (target[a] === null) ? 0 : target[a] - p[a]; });
+                var xy = (Math.abs(d[0]) > 0.0005 || Math.abs(d[1]) > 0.0005) ? "G1 X" + d[0].toFixed(3) + " Y" + d[1].toFixed(3) + " F6000" : "";
+                var z = Math.abs(d[2]) > 0.0005 ? "G1 Z" + d[2].toFixed(3) + " F900" : "";
+                if (!xy && !z) return "Already there";
+                var moves = (d[2] > 0) ? [z, xy] : [xy, z];
+                await printerGcode(["SAVE_GCODE_STATE NAME=_MATA_GOTO", "G91"].concat(moves.filter(Boolean), ["RESTORE_GCODE_STATE NAME=_MATA_GOTO"]).join("\n"));
+                await pollPosition();
+                return label + " - done";
+            });
+        }
+
+        function gotoPosition() {
+            var target = ["gotoX", "gotoY", "gotoZ"].map(function(id) {
+                var v = document.getElementById(id).value.trim().replace(",", ".");
+                return v === "" ? null : parseFloat(v);
+            });
+            if (target.some(function(v) { return v !== null && isNaN(v); })) { setPrinterStatus("<span style='color:#ef4444'>Go to: invalid number</span>"); return; }
+            if (target.every(function(v) { return v === null; })) { setPrinterStatus("<span style='color:#ef4444'>Go to: enter X, Y and/or Z</span>"); return; }
+            moveTo(target, "Moving to " + target.map(function(v, a) { return v === null ? "" : "XYZ"[a] + v; }).join(" ").trim());
+        }
+
+        function gotoCamera() {
+            var c = camPos[0];
+            if (!c) {
+                var x = parseFloat(document.getElementById("x0").value), y = parseFloat(document.getElementById("y0").value);
+                if (isNaN(x) || isNaN(y)) { setPrinterStatus("<span style='color:#ef4444'>No camera position yet - centre T0 and press 'Pos' in the T0 row</span>"); return; }
+                c = [x, y, null];
+            }
+            moveTo(c, "Moving to the camera");
         }
 
         function homeAll() {
