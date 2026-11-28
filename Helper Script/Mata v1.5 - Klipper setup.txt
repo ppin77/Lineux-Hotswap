@@ -1,0 +1,108 @@
+Mata v1.5 - required Klipper / Moonraker changes
+========================================================
+
+Mata v1.5.html can be opened directly from disk (double click).
+The camera stream works without any printer changes. The printer
+functions (Printer IP, Printer Control, T / Pos / Z buttons, Check pin,
+Send Offsets to Printer) need the changes below.
+
+
+1. Moonraker: allow Mata as a local file
+----------------------------------------
+A page opened from disk sends the origin "null". Moonraker only answers
+it when "null" is listed in cors_domains.
+
+moonraker.conf:
+
+    [authorization]
+    trusted_clients:
+        192.168.0.0/16        # your network, without this Moonraker asks for a login
+        ...
+    cors_domains:
+        null                  # Mata opened as a local file
+        *.lan
+        ...
+
+Restart Moonraker afterwards.
+Note: with "null" every HTML file opened from disk in your browser can
+send commands to the printer (like any device in trusted_clients can).
+
+Edge / Chrome may ask once whether the page may access devices on the
+local network - allow it.
+
+
+2. Klipper module tools_calibrate (klipper-toolchanger)
+-------------------------------------------------------
+The Z pin is read by the tools_calibrate module of viesturz:
+https://github.com/viesturz/klipper-toolchanger
+
+    cd ~ && git clone https://github.com/viesturz/klipper-toolchanger.git
+    ln -sfn ~/klipper-toolchanger/klipper/extras/tools_calibrate.py ~/klipper/klippy/extras/
+
+The [tools_calibrate] section (sensor pin, probe speed, samples) is in
+Klipper/Sample Config Fixed Dock/toolchanger/tools_calibrate.cfg.
+Check the pin with TOOL_CALIBRATE_QUERY_PROBE: "open" when not pressed,
+"TRIGGERED" when pressed - otherwise add/remove the "!" in front of the pin.
+
+
+3. Klipper module tools_calibrate_z (Z only, for the Z pin)
+-----------------------------------------------------------
+tools_calibrate probes the sensor from all four sides. That would push
+the magnetic camera housing away, so the Z pin is probed straight down
+only by an extra module:
+
+    cp "Klipper/Sample Config Fixed Dock/Helper Script/tools_calibrate_z.py" ~/klipper/klippy/extras/
+
+Then restart the Klipper SERVICE (a RESTART / FIRMWARE_RESTART does not
+reload changed Python files):
+
+    sudo systemctl restart klipper
+
+
+4. Config sections and macros
+-----------------------------
+All in Klipper/Sample Config Fixed Dock/toolchanger/tools_calibrate.cfg
+(included by btc_variables.cfg):
+
+    [tools_calibrate_z]
+    max_probe_distance: 15   # max travel down for T0 (reference)
+    tool_z_margin: 3         # other tools: max Z difference to T0
+    lift_z: 3                # lift after probing
+    approach_z: 5            # other tools: fast down to T0 height + 5 mm
+    fast_speed: 10           # mm/s for that fast move
+
+Macros used by Mata:
+    TOOLS_CALIBRATE_Z_REF_AT_PIN TOOL=0 DX= DY= DZ=
+        T0 placed by hand a few mm above the pin: probe Z, move back
+        to the camera (button "Z" in the T0 row)
+    TOOLS_CALIBRATE_Z_AT_PIN TOOL=n DX= DY= LIFT=
+        tool centred over the camera: move to the pin, probe Z, move
+        back (button "Z" in the other rows)
+    TOOLS_CALIBRATE_Z_CHECK_PIN DX= DY= LIFT=
+        move lifted to the pin, wait 5 s, back (button "Check pin")
+
+From the existing BTC configs:
+    TOOL_OFFSET_SET TOOL=n X= Y= Z=      tool_offsets.cfg ("Send Offsets")
+    T0, T1, ...                          tool change (buttons "T0", "T1", ...)
+    G28, QUAD_GANTRY_LEVEL               "Home All", "QGL + Home Z"
+
+
+5. How to use it
+----------------
+1. Connect the camera (Network (WebRTC), IP of the camera Pi) and the
+   printer (Printer IP).
+2. Home All, QGL + Home Z. Heat the nozzles (e.g. 150 C).
+3. T0: centre the nozzle over the camera (Printer Control, 0.01 mm
+   steps), press "Pos".
+4. Move T0 by hand a few mm above the Z pin, press "Z" in the T0 row.
+   Mata takes the camera -> pin distance from both positions, measures
+   the Z reference and the printer moves T0 back to the camera.
+5. Every other tool: "T1", centre over the camera, "Pos", "Z".
+6. "Send Offsets to Printer", check with TOOL_OFFSETS_SHOW.
+
+Notes:
+- All positions are toolhead (machine) positions, so offsets that are
+  already active do not change the result.
+- After a Klipper restart the Z reference is gone - measure T0 again.
+- XY move in microsteps of ~0.003 mm (rotation_distance 40, 64
+  microsteps), so 0.01 mm is the finest useful jog step.
