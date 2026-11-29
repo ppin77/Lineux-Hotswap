@@ -18,14 +18,20 @@ setup below.
 
 1. What the printer needs
 -------------------------
-                          main tree              Mata v1.5 + Z pin
-  X/Y calibration         Tubby / Mata v1.4      Mata v1.5 (camera)
-  Z calibration           btc_tubby_z.cfg        tools_calibrate_z (pin)
-                          (gcode_button, steps   (endstop probing,
-                           of 0.05 mm)            3 samples, median)
-  Saving offsets          copy into tool_N.cfg   TOOL_OFFSET_SET, kept in
-                          + restart              tool_offsets_saved.cfg
-  Mata talks to printer   no                     yes (Moonraker)
+  +-----------------------+------------------------+--------------------------+
+  |                       | main tree              | Mata v1.5 + Z pin        |
+  +=======================+========================+==========================+
+  | X/Y calibration       | Tubby / Mata v1.4      | Mata v1.5 (camera)       |
+  +-----------------------+------------------------+--------------------------+
+  | Z calibration         | btc_tubby_z.cfg        | tools_calibrate_z (pin)  |
+  |                       | (gcode_button, steps   | (endstop probing,        |
+  |                       |  of 0.05 mm)           |  3 samples, median)      |
+  +-----------------------+------------------------+--------------------------+
+  | Saving offsets        | copy into tool_N.cfg   | TOOL_OFFSET_SET, kept in |
+  |                       | + restart              | tool_offsets_saved.cfg   |
+  +-----------------------+------------------------+--------------------------+
+  | Mata talks to printer | no                     | yes (Moonraker)          |
+  +-----------------------+------------------------+--------------------------+
 
 New on the printer:
   ~/klipper/klippy/extras/tools_calibrate.py    -> klipper-toolchanger (symlink)
