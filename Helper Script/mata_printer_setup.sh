@@ -252,5 +252,5 @@ Next steps:
      If it is the other way round, add/remove "!" in front of the pin in
      $CONFIG_DIR/tools_calibrate.cfg ([tools_calibrate] pin: $PIN)
   2. Open "Helper Script/Mata v1.5.html" on your PC, enter the camera and
-     the printer IP. See "Mata v1.5 - Klipper setup.txt" for the workflow.
+     the printer IP. See "Mata v1.5 - Setup.txt" for the workflow.
 EOF
