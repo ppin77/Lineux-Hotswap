@@ -38,7 +38,22 @@ New on the printer:
   ~/klipper/klippy/extras/tools_calibrate_z.py  (copy)
   <BTC config folder>/tools_calibrate.cfg       Z pin macros, [tools_calibrate_z]
   <BTC config folder>/tool_offsets.cfg          TOOL_OFFSET_SET, [save_variables]
-  <BTC config folder>/tool_offsets_saved.cfg    saved offsets (written by Klipper)
+  <BTC config folder>/tool_offsets_saved.cfg    saved offsets (see below)
+
+tool_offsets_saved.cfg is NOT included with [include] - it is no Klipper
+config file. It is the data file of [save_variables] in tool_offsets.cfg
+("filename:"). Klipper creates it empty at startup if it does not exist
+(the folder must exist), loads it into printer.save_variables, and
+TOOL_OFFSET_SET writes the offsets into it (SAVE_VARIABLE). At startup
+_TOOL_OFFSETS_APPLY copies them from there to the tools.
+
+Klipper allows only ONE [save_variables] section. If your config already
+has one (e.g. a Spoolman setup that saves the spool IDs per tool, read by
+btc_spoolman.cfg), disable the [save_variables] section in
+tool_offsets.cfg - the offsets (tool0_offset, tool1_offset, ...) are then
+stored in that existing file next to the spool IDs. The variable names
+are different, so nothing gets mixed up. The script does this
+automatically. Dockslide does not use save_variables.
 
 Changed on the printer:
   btc_variables.cfg   + [include ./tools_calibrate.cfg]
@@ -72,8 +87,9 @@ On the printer (SSH):
   - takes the sensor pin from an existing tools_calibrate.cfg, else from
     btc_tubby_z.cfg / btc_tubby.cfg (or use --pin PIN)
   - backs up every file it changes (<file>.bak-<date>)
-  - stops if the printer is printing, or if another [save_variables]
-    section exists (Klipper allows only one)
+  - stops if the printer is printing
+  - if the config already has a [save_variables] section (e.g. for
+    Spoolman), tool_offsets.cfg uses that one (see section 1)
   - restarts Klipper and Moonraker at the end (asks for the sudo
     password; --no-restart to skip)
   - can be run again (done steps are skipped), e.g. after an update
@@ -92,7 +108,7 @@ Options: --no-cors (leave moonraker.conf alone), --help.
 3. Copy into the folder of btc_variables.cfg:
        Klipper/Sample Config Fixed Dock/toolchanger/tools_calibrate.cfg
        Klipper/Sample Config Fixed Dock/toolchanger/tool_offsets.cfg
-   and create an empty tool_offsets_saved.cfg there.
+   (tool_offsets_saved.cfg is created by Klipper at the first start.)
 
 4. tools_calibrate.cfg, section [tools_calibrate]:
        pin: <your sensor pin>     (same as "pin:" of [gcode_button

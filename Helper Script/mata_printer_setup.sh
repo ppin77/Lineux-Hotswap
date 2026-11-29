@@ -94,12 +94,17 @@ if [ "$state" = "printing" ] || [ "$state" = "paused" ]; then
   die "The printer is $state - run the script when it is idle."
 fi
 
-# A second [save_variables] section would stop Klipper
-other_sv=$(grep -rls --include=*.cfg '^\[save_variables\]' "$PRINTER_CFG_ROOT" 2>/dev/null | grep -v "/tool_offsets.cfg$" | grep -v '\.bak' || true)
+# Klipper allows only one [save_variables] section. If the config already
+# has one (e.g. for Spoolman spool IDs), tool_offsets.cfg uses that one:
+# its own section is disabled and the offsets go into the existing file
+# (different variable names, no conflict).
+other_sv=$(grep -rls --include=*.cfg '^\[save_variables\]' "$PRINTER_CFG_ROOT" 2>/dev/null | grep -v "/tool_offsets.cfg$" || true)
+SHARED_SV=0
 if [ -n "$other_sv" ]; then
-  die "[save_variables] already exists in:
-$other_sv
-tool_offsets.cfg needs its own [save_variables] (Klipper allows only one). Remove the other one or set up tool_offsets.cfg by hand."
+  [ "$(echo "$other_sv" | wc -l)" -eq 1 ] || die "[save_variables] exists in several files (Klipper allows only one):
+$other_sv"
+  SHARED_SV=1
+  info "existing [save_variables] in $other_sv - tool_offsets.cfg will use it"
 fi
 
 # Sensor pin, if not given with --pin:
@@ -163,7 +168,12 @@ install_cfg() {   # $1 = file name
       local fn=""
       [ -f "$dst" ] && fn=$(awk '/^\[save_variables\]/{s=1;next} /^\[/{s=0} s && /^filename:/{print $2; exit}' "$dst")
       [ -n "$fn" ] || fn="$CONFIG_DIR/tool_offsets_saved.cfg"
-      sed -i "s|^filename: .*|filename: $fn|" "$tmp" ;;
+      sed -i "s|^filename: .*|filename: $fn|" "$tmp"
+      if [ "$SHARED_SV" = 1 ]; then
+        # use the [save_variables] that already exists in the config
+        sed -i -e "s|^\[save_variables\]|# [save_variables]   # disabled by mata_printer_setup.sh - the one in $other_sv is used|" \
+               -e "s|^filename: |# filename: |" "$tmp"
+      fi ;;
   esac
   if [ -f "$dst" ] && cmp -s "$tmp" "$dst"; then
     info "$1 already up to date"
@@ -176,7 +186,7 @@ install_cfg() {   # $1 = file name
 }
 install_cfg tools_calibrate.cfg
 install_cfg tool_offsets.cfg
-if [ ! -f "$CONFIG_DIR/tool_offsets_saved.cfg" ]; then
+if [ "$SHARED_SV" = 0 ] && [ ! -f "$CONFIG_DIR/tool_offsets_saved.cfg" ]; then
   run touch "$CONFIG_DIR/tool_offsets_saved.cfg"
   info "created empty tool_offsets_saved.cfg"
 fi
