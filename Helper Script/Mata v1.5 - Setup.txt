@@ -156,8 +156,11 @@ Options: --no-cors (leave moonraker.conf alone), --help.
 3. T0: centre the nozzle over the camera (Printer Control, 0.01 mm
    steps or arrow keys), press "Pos".
 4. Move T0 by hand a few mm above the Z pin, press "Z" in the T0 row.
-   Mata takes the camera -> pin distance from both positions, measures
-   the Z reference and the printer moves T0 back to the camera.
+   Mata takes the camera -> pin distance from both positions (nothing
+   to enter, the pin may lie on any side of the camera), measures the
+   Z reference and moves T0 back to its "Pos" position over the camera.
+   The distance is kept for the other tools (also after reloading Mata),
+   but measure T0 again whenever the housing was moved.
 5. Every other tool: "T1", "Go to camera (T0 Pos)", centre, "Pos", "Z".
 6. "Send Offsets to Printer", check with TOOL_OFFSETS_SHOW.
 
@@ -189,13 +192,16 @@ Notes:
 7. Macros used by Mata
 ----------------------
 In tools_calibrate.cfg:
-    TOOLS_CALIBRATE_Z_REF_AT_PIN TOOL=0 DX= DY= DZ=
-        T0 placed by hand above the pin: probe Z, move back to the camera
-    TOOLS_CALIBRATE_Z_AT_PIN TOOL=n DX= DY= LIFT=
+    TOOLS_CALIBRATE_Z_REF_AT_PIN TOOL=0 [DX= DY= DZ=]
+        T0 placed by hand above the pin: probe Z. With DX/DY/DZ it also
+        moves back to the camera (Mata moves back itself to the "Pos"
+        position of T0, so the pin may lie on any side of the camera)
+    TOOLS_CALIBRATE_Z_AT_PIN TOOL=n DX= DY= [LIFT=]
         tool over the camera: move to the pin, fast down to the
-        reference height, probe Z, move back
-    TOOLS_CALIBRATE_Z_CHECK_PIN DX= DY= LIFT=
-        move lifted to the pin, wait 5 s, back ("Check pin")
+        reference height, probe Z, move back (LIFT: pin_lift in
+        _TOOLS_CALIBRATE_VARIABLES)
+    TOOLS_CALIBRATE_Z_CHECK_PIN DX= DY= [LIFT=]
+        console only: move lifted to the pin, wait 5 s, back
     [tools_calibrate_z] max_probe_distance, tool_z_margin, lift_z,
         approach_z, fast_speed
 In tool_offsets.cfg: TOOL_OFFSET_SET, TOOL_OFFSETS_SHOW, TOOL_OFFSET_CLEAR

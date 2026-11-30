@@ -115,6 +115,11 @@
         /* Tables & Inputs */
         input[type="number"] { width: 75px; padding: 8px; margin: 2px 4px; text-align: center; border: 1px solid #cbd5e1; border-radius: 6px; font-family: monospace; font-size: 14px; outline: none; transition: border 0.2s;}
         input[type="number"]:focus { border-color: #3b82f6; }
+        /* Camera above (default) or beside the printer control */
+        #camCtrlWrap.side { display: flex; justify-content: center; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+        #camCtrlWrap.side #videoContainer { margin: 0 0 12px 0; }
+        #camCtrlWrap.side .video-toolbar { width: 652px; margin-bottom: 25px; }
+        #camCtrlWrap.side #printerControlPanel { width: 560px; }
         .macro-inputs .tool-row { margin-bottom: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; padding: 8px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9; }
 
         .results-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 10px; font-size: 14px; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; }
@@ -219,18 +224,12 @@
             <input type="text" id="printerIp" placeholder="192.168.2.211">
             <button class="btn-primary" onClick="connectPrinter()" style="margin-left: 10px;">Connect Printer</button>
         </div>
-        <div class="setup-row">
-            <label title="Distance from the camera centre to the Z pin, in printer coordinates (mm). The sign depends on how the housing lies on the bed.">Camera &rarr; Z pin &nbsp;X:</label>
-            <input type="text" id="pinDx" class="small-input" value="0" onchange="savePinSettings()">
-            <label for="pinDy">Y:</label>
-            <input type="text" id="pinDy" class="small-input" value="27.495" onchange="savePinSettings()">
-            <label for="pinLift" title="Lift before moving from the camera to the pin (mm)">Lift:</label>
-            <input type="text" id="pinLift" class="small-input" value="5" onchange="savePinSettings()">
-            <button class="btn-secondary printer-btn" onClick="checkPin()" style="margin-left: 10px; padding: 8px 12px;" disabled title="Moves the current tool lifted to the pin, waits 5 s and comes back">Check pin</button>
-        </div>
         <div id="printerStatus" style="color: #94a3b8; margin-top: 6px; font-weight: 600; font-size: 14px;">Printer not connected (optional - needed for Pos / Z / Send)</div>
     </div>
 
+    <!-- Camera + printer control: stacked (default) or side by side (Layout in the toolbar) -->
+    <div id="camCtrlWrap">
+    <div id="cameraBlock">
     <!-- Video Area -->
     <div id="videoContainer">
         <img id="videoStreamImg" class="stream-element" crossorigin="anonymous">
@@ -290,10 +289,21 @@
                 <option value="style-dotmatrix">Dot Matrix (Lime)</option>
             </select>
         </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+            <label class="toolbar-label">Layout:</label>
+            <select id="layoutSelect" class="toolbar-select" onchange="setLayout(this.value)" title="Camera above the printer control, or beside it (needs a wide window)">
+                <option value="above">Camera above</option>
+                <option value="side">Camera beside</option>
+            </select>
+        </div>
+    </div>
     </div>
 
     <!-- Printer Control: move the toolhead in small steps, home and QGL (needs the printer connection) -->
-    <div class="ui-panel">
+    <div class="ui-panel" id="printerControlPanel">
         <div class="ui-panel-title">Printer Control</div>
         <div class="pos-readout" id="posReadout">X --- &nbsp; Y --- &nbsp; Z ---</div>
         <div class="jog-steps" id="jogSteps"></div>
@@ -328,6 +338,7 @@
             </div>
         </div>
     </div>
+    </div>
 
     <!-- Main Calibration Panel -->
     <div class="ui-panel">
@@ -342,7 +353,7 @@
         </div>
 
         <div class="ui-panel-title" style="font-size: 14px; margin-bottom: 10px; border:none;">Absolute Positions</div>
-       
+
         <form id="calcForm" class="macro-inputs"></form>
 
         <hr style="margin: 30px 0; border: 0; border-top: 1px solid #e2e8f0;">
@@ -737,16 +748,27 @@
             updatePrinterButtons();
         }
 
-        function savePinSettings() {
-            ["pinDx", "pinDy", "pinLift"].forEach(function(id) { localStorage.setItem("mata_" + id, document.getElementById(id).value.trim()); });
+        // Distance camera centre -> Z pin (toolhead coordinates). Not entered by hand: taken from
+        // the T0 measurement ('Pos' over the camera, then 'Z' above the pin) and kept for the
+        // other tools, also after reloading the page. The lift before the move comes from
+        // pin_lift in tools_calibrate.cfg.
+        let pinOffset = null;
+
+        function loadPin() {
+            try {
+                var v = JSON.parse(localStorage.getItem("mataPinOffset") || "null");
+                if (v && isFinite(v.dx) && isFinite(v.dy)) pinOffset = { dx: v.dx, dy: v.dy };
+            } catch (e) {}
+        }
+
+        function savePin(dx, dy) {
+            pinOffset = { dx: dx, dy: dy };
+            try { localStorage.setItem("mataPinOffset", JSON.stringify(pinOffset)); } catch (e) {}
         }
 
         function pinParams() {
-            var dx = parseFloat(document.getElementById("pinDx").value.replace(",", "."));
-            var dy = parseFloat(document.getElementById("pinDy").value.replace(",", "."));
-            var lift = parseFloat(document.getElementById("pinLift").value.replace(",", "."));
-            if (isNaN(dx) || isNaN(dy) || isNaN(lift)) throw new Error("Camera -> Z pin X / Y / Lift must be numbers");
-            return "DX=" + dx + " DY=" + dy + " LIFT=" + lift;
+            if (!pinOffset) throw new Error("Measure T0 first ('Pos' over the camera, then 'Z' above the pin) - that is where Mata learns the pin position");
+            return "DX=" + pinOffset.dx.toFixed(3) + " DY=" + pinOffset.dy.toFixed(3);
         }
 
         function selectTool(i) {
@@ -774,12 +796,15 @@
             var params;
             try { params = pinParams(); } catch (e) { setPrinterStatus("<span style='color:#ef4444'>" + e.message + "</span>"); return; }
             printerAction("Measuring Z of T" + i + " at the pin", async function() {
+                var start = (await printerQuery("toolhead=position")).toolhead.position.slice(0, 3);
                 await printerGcode("TOOLS_CALIBRATE_Z_AT_PIN TOOL=" + i + " REF=0 " + params);
                 var st = await printerQuery("tools_calibrate_z");
                 var z = st.tools_calibrate_z.last_z;
                 document.getElementById("z" + i).value = z.toFixed(4);
                 calculateOffsets();
-                return "T" + i + ": Z " + z.toFixed(4) + (i === 0 ? " (reference)" : "  ->  Z offset " + st.tools_calibrate_z.last_offset.toFixed(3));
+                // Safety net: the macro moves back by -DX/-DY - make sure we really are over the camera again
+                var fixed = await moveToolheadTo(start);
+                return "T" + i + ": Z " + z.toFixed(4) + "  ->  Z offset " + st.tools_calibrate_z.last_offset.toFixed(3) + (fixed ? " (return position corrected)" : "");
             });
         }
 
@@ -796,24 +821,16 @@
                 var p = st.toolhead.position;
                 var dx = p[0] - cam[0], dy = p[1] - cam[1], dz = cam[2] - p[2];
                 if (Math.hypot(dx, dy) < 3) throw new Error("T0 is still over the camera - move it by hand a few mm above the Z pin, then press 'Z' again");
-                document.getElementById("pinDx").value = dx.toFixed(3);
-                document.getElementById("pinDy").value = dy.toFixed(3);
-                savePinSettings();
-                await printerGcode("TOOLS_CALIBRATE_Z_REF_AT_PIN TOOL=0 DX=" + dx.toFixed(3) + " DY=" + dy.toFixed(3) + " DZ=" + dz.toFixed(3));
+                savePin(dx, dy);
+                // Probe only (no DX/DY/DZ = the macro does not move back) ...
+                await printerGcode("TOOLS_CALIBRATE_Z_REF_AT_PIN TOOL=0");
                 st = await printerQuery("tools_calibrate_z");
                 var z = st.tools_calibrate_z.last_z;
                 document.getElementById("z0").value = z.toFixed(4);
                 calculateOffsets();
+                // ... then back to the saved camera position (absolute, works for a pin on any side)
+                await moveToolheadTo(cam);
                 return "T0: Z reference " + z.toFixed(4) + ", camera &rarr; pin X " + dx.toFixed(3) + " Y " + dy.toFixed(3) + " - T0 is back over the camera";
-            });
-        }
-
-        function checkPin() {
-            var params;
-            try { params = pinParams(); } catch (e) { setPrinterStatus("<span style='color:#ef4444'>" + e.message + "</span>"); return; }
-            printerAction("Moving to the pin (back in 5 s)", async function() {
-                await printerGcode("TOOLS_CALIBRATE_Z_CHECK_PIN " + params);
-                return "Pin check done - was the nozzle exactly above the pin?";
             });
         }
 
@@ -877,19 +894,26 @@
         // Move to an absolute toolhead position. Done as a relative move from the current
         // toolhead position, so it matches the position display and 'Pos' regardless of
         // the active tool's offset. Going up: Z first, going down: X/Y first.
+        // Move to an absolute toolhead position (null = axis stays). Relative moves from the
+        // current toolhead position, so active gcode offsets do not matter. Z first when going up.
+        // Returns false if already there.
+        async function moveToolheadTo(target) {
+            var st = await printerQuery("toolhead=position");
+            var p = st.toolhead.position;
+            var d = [0, 1, 2].map(function(a) { return (target[a] === null || target[a] === undefined) ? 0 : target[a] - p[a]; });
+            var xy = (Math.abs(d[0]) > 0.0005 || Math.abs(d[1]) > 0.0005) ? "G1 X" + d[0].toFixed(3) + " Y" + d[1].toFixed(3) + " F6000" : "";
+            var z = Math.abs(d[2]) > 0.0005 ? "G1 Z" + d[2].toFixed(3) + " F900" : "";
+            if (!xy && !z) return false;
+            var moves = (d[2] > 0) ? [z, xy] : [xy, z];
+            await printerGcode(["SAVE_GCODE_STATE NAME=_MATA_GOTO", "G91"].concat(moves.filter(Boolean), ["M400", "RESTORE_GCODE_STATE NAME=_MATA_GOTO"]).join("\n"));
+            await pollPosition();
+            return true;
+        }
+
         function moveTo(target, label) {
             printerAction(label, async function() {
                 if (lastHomed !== "xyz") throw new Error("Home all axes first");
-                var st = await printerQuery("toolhead=position");
-                var p = st.toolhead.position;
-                var d = [0, 1, 2].map(function(a) { return (target[a] === null) ? 0 : target[a] - p[a]; });
-                var xy = (Math.abs(d[0]) > 0.0005 || Math.abs(d[1]) > 0.0005) ? "G1 X" + d[0].toFixed(3) + " Y" + d[1].toFixed(3) + " F6000" : "";
-                var z = Math.abs(d[2]) > 0.0005 ? "G1 Z" + d[2].toFixed(3) + " F900" : "";
-                if (!xy && !z) return "Already there";
-                var moves = (d[2] > 0) ? [z, xy] : [xy, z];
-                await printerGcode(["SAVE_GCODE_STATE NAME=_MATA_GOTO", "G91"].concat(moves.filter(Boolean), ["RESTORE_GCODE_STATE NAME=_MATA_GOTO"]).join("\n"));
-                await pollPosition();
-                return label + " - done";
+                return (await moveToolheadTo(target)) ? label + " - done" : "Already there";
             });
         }
 
@@ -953,7 +977,18 @@
             jog(m[0], m[1]);
         });
 
+        // Camera above the printer control (default) or beside it
+        function setLayout(mode) {
+            var side = mode === "side";
+            document.getElementById("camCtrlWrap").classList.toggle("side", side);
+            document.getElementById("layoutSelect").value = side ? "side" : "above";
+            try { localStorage.setItem("mataLayout", side ? "side" : "above"); } catch (e) {}
+        }
+
         window.onload = function() {
+            var savedLayout = null;
+            try { savedLayout = localStorage.getItem("mataLayout"); } catch (e) {}
+            setLayout(savedLayout || "above");
             var savedConnType = localStorage.getItem('klipperConnType');
             var savedIP = localStorage.getItem('klipperCamIP');
             var savedCam = localStorage.getItem('klipperCamIndex');
@@ -981,10 +1016,7 @@
            
             var savedPrinterIp = localStorage.getItem("mataPrinterIp");
             if (savedPrinterIp) document.getElementById("printerIp").value = savedPrinterIp;
-            ["pinDx", "pinDy", "pinLift"].forEach(function(id) {
-                var v = localStorage.getItem("mata_" + id);
-                if (v !== null && v !== "") document.getElementById(id).value = v;
-            });
+            loadPin();
 
             if (localStorage.getItem("mataJogKeys") === "0") document.getElementById("jogKeys").checked = false;
             buildJogSteps();
