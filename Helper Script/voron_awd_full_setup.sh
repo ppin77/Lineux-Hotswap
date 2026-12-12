@@ -1,12 +1,12 @@
 #!/bin/bash
 # =====================================================================
-# Installer for the "Sample Config Fixed Dock" setup of this branch
+# Full installer for the Voron AWD setup of this branch
 # (Voron 2.4 AWD, fixed dock, BTC, Cartographer, Mata v1.5 - no AFC)
 #
 # Run it ON THE PRINTER from a clone of this repository:
 #   git clone -b voron-cnc-carriage https://github.com/ppin77/Lineux-Hotswap.git
-#   bash "Lineux-Hotswap/Helper Script/fixed_dock_setup.sh" --dry-run
-#   bash "Lineux-Hotswap/Helper Script/fixed_dock_setup.sh"
+#   bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh" --dry-run
+#   bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh"
 #
 # Installs:
 #   - klipper_auto_speed (pinned version + auto_speed_awd.patch)
@@ -198,7 +198,7 @@ if [ "$WITH_CONFIG" = 1 ]; then
 cat <<'EOF'
 
 IMPORTANT - the copied config contains the values of ANOTHER machine.
-Change these before you home or print (see "Fixed Dock - Setup.txt"):
+Change these before you home or print (see "Voron AWD Full Setup.txt"):
   MCU serials / CAN UUIDs, pins, motor currents, travel limits,
   dock positions, tool offsets, PID values and the SAVE_CONFIG block.
 EOF

@@ -1,5 +1,5 @@
-Fixed Dock setup of this branch
-===============================
+Voron AWD full setup (this branch)
+================================
 Voron 2.4 AWD, Lineux Hotswap with fixed dock, BTC, Cartographer,
 Mata v1.5. AFC is not part of this setup.
 
@@ -16,11 +16,19 @@ On the printer (SSH):
 
     cd ~
     git clone -b voron-cnc-carriage https://github.com/ppin77/Lineux-Hotswap.git
-    bash "Lineux-Hotswap/Helper Script/fixed_dock_setup.sh" --dry-run
-    bash "Lineux-Hotswap/Helper Script/fixed_dock_setup.sh" --with-config
+    bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh" --dry-run
+    bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh" --with-config
 
 --with-config replaces existing config files (a .bak-<date> copy is kept).
 Without it only the Klipper modules are installed.
+
+The script runs mata_printer_setup.sh itself, you do not need to start it
+separately. Without btc_variables.cfg on the printer the Mata step is
+skipped, so use --with-config on a fresh printer. With --with-config
+nothing is restarted: change your values first (section 3), then restart.
+
+Run mata_printer_setup.sh on its own only if you want to add Mata to an
+existing BTC config.
 
 
 3. Change these values before the first start
