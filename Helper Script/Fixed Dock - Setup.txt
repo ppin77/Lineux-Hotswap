@@ -1,0 +1,60 @@
+Fixed Dock setup of this branch
+===============================
+Voron 2.4 AWD, Lineux Hotswap with fixed dock, BTC, Cartographer,
+Mata v1.5. AFC is not part of this setup.
+
+
+1. Before you start
+-------------------
+Needed on the printer: Klipper, Moonraker, Fluidd or Mainsail (KIAUH) and
+the Cartographer plugin (https://docs.cartographer3d.com).
+
+
+2. Install
+----------
+On the printer (SSH):
+
+    cd ~
+    git clone -b voron-cnc-carriage https://github.com/ppin77/Lineux-Hotswap.git
+    bash "Lineux-Hotswap/Helper Script/fixed_dock_setup.sh" --dry-run
+    bash "Lineux-Hotswap/Helper Script/fixed_dock_setup.sh" --with-config
+
+--with-config replaces existing config files (a .bak-<date> copy is kept).
+Without it only the Klipper modules are installed.
+
+
+3. Change these values before the first start
+---------------------------------------------
+The sample config is the config of one real machine. Wrong values can
+crash the toolhead into the frame or the dock, or overheat a part.
+
+  printer.cfg       [mcu] serials / CAN UUIDs, pins, motor currents,
+                    travel limits, heaters and thermistors, the
+                    SAVE_CONFIG block at the end (delete it and calibrate
+                    again)
+  cartographer.cfg  serial / CAN UUID, probe offsets
+  btc_carriage.cfg  CAN UUID of the toolhead board, carriage sensor pin
+  tool_0..3.cfg     pins, sensor types, PID, dock positions, offsets.
+                    tool_3.cfg is not included and not set up: it has the
+                    same dock position as tool 2
+  tools_calibrate.cfg  sensor pin and sensor position
+  Mata / Z pin      see "Mata v1.5 - Setup.txt"
+
+Then restart:
+
+    sudo systemctl restart klipper moonraker
+
+
+4. klipper_auto_speed
+---------------------
+Original by Anonoei (MIT): https://github.com/Anonoei/klipper_auto_speed
+Version 6331531 plus auto_speed_awd.patch. The patch
+
+  - disables the "Printer must be homed first" check
+  - does not move Z when driving to the centre before a test
+  - uses a 20 mm Z test distance if none can be calculated
+
+Always run G28 before an AUTO_SPEED command and stay at the printer.
+
+The update manager shows klipper_auto_speed as "dirty" because of the
+patch. A hard reset there removes it; run the setup script again.
