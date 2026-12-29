@@ -14,7 +14,7 @@
 #     TOOL_DROPOFF_STATE blocks of btc.cfg
 #
 # Run it ON THE PRINTER from a clone of this repository:
-#   git clone https://github.com/3dfiyMyLife/Lineux-Hotswap.git
+#   git clone -b v2 https://github.com/ppin77/Lineux-Hotswap.git
 #   bash "Lineux-Hotswap/Helper Script/speed_factor_setup.sh" --dry-run
 #   bash "Lineux-Hotswap/Helper Script/speed_factor_setup.sh"
 #

@@ -32,7 +32,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-SRC_CFG="$REPO_DIR/Klipper"
+SRC_CFG="${MATA_SRC_CFG:-$REPO_DIR/Klipper}"
 SRC_PY="$SCRIPT_DIR/tools_calibrate_z.py"
 
 KLIPPER_DIR="$HOME/klipper"

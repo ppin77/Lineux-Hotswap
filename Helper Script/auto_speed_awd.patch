@@ -1,0 +1,123 @@
+diff --git a/autospeed/main.py b/autospeed/main.py
+index 95f2a46..64a7fd9 100644
+--- a/autospeed/main.py
++++ b/autospeed/main.py
+@@ -162,7 +162,7 @@ class AutoSpeed:
+     cmd_AUTO_SPEED_help = ("Automatically find your printer's maximum acceleration/velocity")
+     def cmd_AUTO_SPEED(self, gcmd):
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+ 
+         validate = gcmd.get_int('VALIDATE', 0, minval=0, maxval=1)
+ 
+@@ -200,7 +200,7 @@ class AutoSpeed:
+     cmd_AUTO_SPEED_ACCEL_help = ("Automatically find your printer's maximum acceleration")
+     def cmd_AUTO_SPEED_ACCEL(self, gcmd):
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+         axes = self._parse_axis(gcmd.get("AXIS", self._axis_to_str(self.axes)))
+ 
+         margin         = gcmd.get_float("MARGIN", self.margin, above=0.0)
+@@ -256,7 +256,7 @@ class AutoSpeed:
+     cmd_AUTO_SPEED_VELOCITY_help = ("Automatically find your printer's maximum velocity")
+     def cmd_AUTO_SPEED_VELOCITY(self, gcmd):
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+         axes = self._parse_axis(gcmd.get("AXIS", self._axis_to_str(self.axes)))
+ 
+         margin         = gcmd.get_float("MARGIN", self.margin, above=0.0)
+@@ -312,7 +312,7 @@ class AutoSpeed:
+     cmd_AUTO_SPEED_VALIDATE_help = ("Validate your printer's acceleration/velocity don't miss steps")
+     def cmd_AUTO_SPEED_VALIDATE(self, gcmd):
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+ 
+         max_missed   = gcmd.get_float('MAX_MISSED', self.max_missed, above=0.0)
+         margin       = gcmd.get_float('VALIDATE_MARGIN', default=self.validate_margin, above=0.0)
+@@ -341,7 +341,7 @@ class AutoSpeed:
+     def cmd_AUTO_SPEED_GRAPH(self, gcmd):
+         import matplotlib.pyplot as plt # this may fail if matplotlib isn't installed
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+         axes = self._parse_axis(gcmd.get("AXIS", self._axis_to_str(self.axes)))
+ 
+         margin     = gcmd.get_float("MARGIN", self.margin, above=0.0)
+@@ -414,12 +414,12 @@ class AutoSpeed:
+     # -------------------------------------------------------
+     def _prepare(self, gcmd):
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+ 
+         start = perf_counter()
+         # Level the printer if it's not leveled
+         self._level(gcmd)
+-        self._move([self.axis_limits["x"]["center"], self.axis_limits["y"]["center"], self.axis_limits["z"]["center"]], self.th_veloc)
++        self._move([self.axis_limits["x"]["center"], self.axis_limits["y"]["center"], None], self.th_veloc)
+ 
+         self._variance(gcmd)
+ 
+@@ -788,7 +788,7 @@ class AutoSpeed:
+     def cmd_X_ENDSTOP_ACCURACY(self, gcmd):
+ 
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+ 
+         # Number of samples for accuracy check
+         sample_count = gcmd.get_int("SAMPLES", 10, minval=1)
+@@ -841,7 +841,7 @@ class AutoSpeed:
+     def cmd_Y_ENDSTOP_ACCURACY(self, gcmd):
+ 
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+ 
+         # Number of samples for accuracy check
+         sample_count = gcmd.get_int("SAMPLES", 10, minval=1)
+@@ -893,7 +893,7 @@ class AutoSpeed:
+     def cmd_Z_ENDSTOP_ACCURACY(self, gcmd):
+ 
+         if not len(self.steppers.keys()) == 3:
+-            raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
++            pass # raise gcmd.error(f"Printer must be homed first! Found {len(self.steppers.keys())} homed axes.")
+ 
+         # Number of samples for accuracy check
+         sample_count = gcmd.get_int("SAMPLES", 10, minval=1)
+diff --git a/autospeed/move.py b/autospeed/move.py
+index 5f43ff8..04113b2 100644
+--- a/autospeed/move.py
++++ b/autospeed/move.py
+@@ -120,7 +120,19 @@ class MoveDiagY(Move):
+ class MoveZ(Move):
+     home = [False, False, True]
+     def Init(self, axis_limits, margin, _):
+-        self.max_dist = axis_limits["z"]["dist"] - margin*2
++        if "z" in axis_limits and "dist" in axis_limits["z"]:
++            z_calc = axis_limits["z"]["dist"] - margin*2
++        else:
++            z_calc = 20.0
++        if z_calc > 0:
++            self.max_dist = z_calc
++        else:
++            self.max_dist = 20.0
++        if z_calc > 0:
++            self.max_dist = z_calc
++        else:
++            self.max_dist = 20.0  # Sicherer Standard-Testweg in mm für die Z-Achse
++
+     def Calc(self, axis_limits, veloc, accel, margin):
+         self.dist = (calculate_distance(veloc, accel))
+         self._validate(margin)
+@@ -137,4 +149,4 @@ class MoveZ(Move):
+             self.pos["z"] =  [
+                 axis_limits["z"]["max"] - self.dist,
+                 axis_limits["z"]["max"] - margin
+-            ]
+\ No newline at end of file
++            ]
