@@ -15,7 +15,7 @@ the Cartographer plugin (https://docs.cartographer3d.com).
 On the printer (SSH):
 
     cd ~
-    git clone -b v2 https://github.com/ppin77/Lineux-Hotswap.git
+    git clone -b voron-cnc-carriage-v2 https://github.com/ppin77/Lineux-Hotswap.git
     bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh" --dry-run
     bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh" --with-config
 

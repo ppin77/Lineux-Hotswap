@@ -4,7 +4,7 @@
 # (Voron 2.4 AWD, fixed dock, BTC, Cartographer, Mata v1.5 - no AFC)
 #
 # Run it ON THE PRINTER from a clone of this repository:
-#   git clone -b v2 https://github.com/ppin77/Lineux-Hotswap.git
+#   git clone -b voron-cnc-carriage-v2 https://github.com/ppin77/Lineux-Hotswap.git
 #   bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh" --dry-run
 #   bash "Lineux-Hotswap/Helper Script/voron_awd_full_setup.sh"
 #

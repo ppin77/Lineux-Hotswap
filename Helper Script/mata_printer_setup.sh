@@ -10,7 +10,7 @@
 #   - "null" in [authorization] cors_domains of moonraker.conf
 #
 # Run it ON THE PRINTER from a clone of this repository:
-#   git clone https://github.com/3dfiyMyLife/Lineux-Hotswap.git
+#   git clone -b voron-cnc-carriage-v2 https://github.com/ppin77/Lineux-Hotswap.git
 #   bash "Lineux-Hotswap/Helper Script/mata_printer_setup.sh" --dry-run
 #   bash "Lineux-Hotswap/Helper Script/mata_printer_setup.sh"
 #
