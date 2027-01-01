@@ -1,10 +1,44 @@
 # Intai Auto XY
 
+![Intai camera](../Images/intai.png)
+
 **Status: planning. There is no code yet.**
 
-Optional add-on that measures the X/Y tool offsets automatically with the Intai
-camera. It is meant to run next to the manual method (Mata v1.5) and to be
-disabled by removing its `[include]` line.
+An optional add-on for the **Intai**, the camera based nozzle offset calibration
+tool of [Lineux Hotswap](https://github.com/3dfiyMyLife/Lineux-Hotswap).
+
+## What the project tries to do
+
+Today the X/Y offsets between the tools are measured with the Intai by hand: you
+jog each nozzle over the crosshair in Mata v1.5. This project wants the printer
+to do that itself: find every nozzle in the camera image, center it and report
+the X/Y offset of each tool.
+
+It is meant to run next to the manual method, not replace it, and to be disabled
+by removing its `[include]` line.
+
+## Hardware
+
+- Intai camera with an OV9726 module (42°) and white LEDs, see
+  [`BOM/Intai Bom.xlsx`](../BOM/Intai%20Bom.xlsx)
+- CAD (STEP): [`CAD/Nozzle Offset Calibration`](../CAD/Nozzle%20Offset%20Calibration)
+- Printed parts: [`STLs/Nozzle Offset Calibration/Intai`](../STLs/Nozzle%20Offset%20Calibration/Intai)
+
+## Software
+
+Nothing here is installed or written yet; this is what the plan builds on.
+
+| Software | Used for | Source |
+|---|---|---|
+| Klipper | Printer firmware, moves, G-code macros | [Klipper3d/klipper](https://github.com/Klipper3d/klipper) |
+| Moonraker | API between the parts | [Arksine/moonraker](https://github.com/Arksine/moonraker) |
+| crowsnest | Camera stream | [mainsail-crew/crowsnest](https://github.com/mainsail-crew/crowsnest) |
+| kTAMV | Starting point: Klipper extra and detection server (GPL-3.0) | [TypQxQ/kTAMV](https://github.com/TypQxQ/kTAMV) |
+| kTAMV fork | Crash and installer fixes | [Carbine3d/kTAMV](https://github.com/Carbine3d/kTAMV) |
+| kTAMV fork | Ring based nozzle detection | [PrintStructor/kTAMV](https://github.com/PrintStructor/kTAMV) |
+| OpenCV, NumPy | Image processing (used by kTAMV) | [opencv.org](https://opencv.org), [numpy.org](https://numpy.org) |
+| Flask, Waitress | Web server of the detection service (used by kTAMV) | [Flask](https://flask.palletsprojects.com), [Waitress](https://github.com/Pylons/waitress) |
+| Mata v1.5 | Manual method, stays available | [`Helper Script`](../Helper%20Script) |
 
 ## Planned parts
 
@@ -38,9 +72,3 @@ the start position repeatable, may follow later.
 - Blob detection (kTAMV)
 - Ring based detection (as in the PrintStructor fork)
 - Optional neural network
-
-## Based on
-
-- [kTAMV](https://github.com/TypQxQ/kTAMV) by TypQxQ, GPL-3.0
-- [Carbine3d/kTAMV](https://github.com/Carbine3d/kTAMV), crash and installer fixes
-- [PrintStructor/kTAMV](https://github.com/PrintStructor/kTAMV), ring based detection
